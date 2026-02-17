@@ -1,0 +1,21 @@
+CUSTOMER_ID,NAME,EMAIL,PHONE,ADDRESS_STREET,ADDRESS_CITY,ADDRESS_COUNTY,ADDRESS_POSTCODE,CREATED_ON
+1,John Smith,john.smith@email.com,+44 7700 900001,123 High Street,London,Greater London,SW1A 1AA,2026-01-01 10:00:00
+2,Emma Johnson,emma.johnson@email.com,+44 7700 900002,45 Oak Lane,Manchester,Greater Manchester,M1 2AB,2026-01-01 10:15:00
+3,Michael Williams,michael.w@email.com,+44 7700 900003,78 Park Road,Birmingham,West Midlands,B1 3CD,2026-01-01 10:30:00
+4,Sarah Brown,sarah.brown@email.com,+44 7700 900004,12 Church Lane,Leeds,West Yorkshire,LS1 4EF,2026-01-01 10:45:00
+5,James Taylor,james.taylor@email.com,+44 7700 900005,56 Station Road,Glasgow,Scotland,G1 5GH,2026-01-01 11:00:00
+6,Lucy Davies,lucy.davies@email.com,+44 7700 900006,89 King Street,Liverpool,Merseyside,L1 6IJ,2026-01-01 11:15:00
+7,Robert Wilson,robert.wilson@email.com,+44 7700 900007,34 Queens Drive,Bristol,Bristol,BS1 7KL,2026-01-01 11:30:00
+8,Charlotte Evans,charlotte.evans@email.com,+44 7700 900008,67 Victoria Avenue,Sheffield,South Yorkshire,S1 8MN,2026-01-01 11:45:00
+9,Thomas Anderson,thomas.a@email.com,+44 7700 900009,90 Albert Road,Edinburgh,Scotland,EH1 9OP,2026-01-01 12:00:00
+10,Sophie Thompson,sophie.thompson@email.com,+44 7700 900010,23 George Street,Cardiff,Wales,CF1 0QR,2026-01-01 12:15:00
+11,William Harris,william.harris@email.com,+44 7700 900011,56 Bridge Street,Newcastle,Tyne and Wear,NE1 1ST,2026-01-01 12:30:00
+12,Olivia Martin,olivia.martin@email.com,+44 7700 900012,78 Mill Lane,Brighton,East Sussex,BN1 2UV,2026-01-01 12:45:00
+13,Harry Clark,harry.clark@email.com,+44 7700 900013,12 Castle Road,Nottingham,Nottinghamshire,NG1 3WX,2026-01-01 13:00:00
+14,Amelia Walker,amelia.walker@email.com,+44 7700 900014,45 River Walk,Southampton,Hampshire,SO1 4YZ,2026-01-01 13:15:00
+15,George Lewis,george.lewis@email.com,+44 7700 900015,67 College Road,Oxford,Oxfordshire,OX1 5AB,2026-01-01 13:30:00
+16,Emily Roberts,emily.roberts@email.com,+44 7700 900016,89 Market Street,London,Greater London,EC1A 6CD,2026-01-01 13:45:00
+17,Daniel Turner,daniel.turner@email.com,+44 7700 900017,23 Forest Lane,Manchester,Greater Manchester,M2 7EF,2026-01-01 14:00:00
+18,Isabella White,isabella.white@email.com,+44 7700 900018,56 Garden Close,Birmingham,West Midlands,B2 8GH,2026-01-01 14:15:00
+19,Alexander Hall,alexander.hall@email.com,+44 7700 900019,78 Meadow View,Leeds,West Yorkshire,LS2 9IJ,2026-01-01 14:30:00
+20,Mia Young,mia.young@email.com,+44 7700 900020,90 Hill Road,Glasgow,Scotland,G2 0KL,2026-01-01 14:45:00

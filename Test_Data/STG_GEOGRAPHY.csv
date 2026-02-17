@@ -1,0 +1,16 @@
+GEOGRAPHY_ID,CITY_NAME,STATE_NAME,COUNTRY_NAME,CREATED_ON
+1,London,Greater London,United Kingdom,2026-01-01 09:00:00
+2,Manchester,Greater Manchester,United Kingdom,2026-01-01 09:00:00
+3,Birmingham,West Midlands,United Kingdom,2026-01-01 09:00:00
+4,Leeds,West Yorkshire,United Kingdom,2026-01-01 09:00:00
+5,Glasgow,Scotland,United Kingdom,2026-01-01 09:00:00
+6,Liverpool,Merseyside,United Kingdom,2026-01-01 09:00:00
+7,Bristol,Bristol,United Kingdom,2026-01-01 09:00:00
+8,Sheffield,South Yorkshire,United Kingdom,2026-01-01 09:00:00
+9,Edinburgh,Scotland,United Kingdom,2026-01-01 09:00:00
+10,Cardiff,Wales,United Kingdom,2026-01-01 09:00:00
+11,Newcastle,Tyne and Wear,United Kingdom,2026-01-01 09:00:00
+12,Brighton,East Sussex,United Kingdom,2026-01-01 09:00:00
+13,Nottingham,Nottinghamshire,United Kingdom,2026-01-01 09:00:00
+14,Southampton,Hampshire,United Kingdom,2026-01-01 09:00:00
+15,Oxford,Oxfordshire,United Kingdom,2026-01-01 09:00:00

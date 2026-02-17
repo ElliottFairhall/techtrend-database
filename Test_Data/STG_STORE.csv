@@ -1,0 +1,11 @@
+STORE_ID,NAME,MANAGER_NAME,OPENING_HOURS,CLOSING_HOURS,GEOGRAPHY_ID,CREATED_ON
+1,TechTrend Oxford Street,James Wilson,09:00:00,21:00:00,1,2026-01-01 09:00:00
+2,TechTrend Covent Garden,Sarah Mitchell,10:00:00,20:00:00,1,2026-01-01 09:00:00
+3,TechTrend Manchester Arndale,Michael Brown,09:00:00,20:00:00,2,2026-01-01 09:00:00
+4,TechTrend Trafford Centre,Emma Thompson,10:00:00,22:00:00,2,2026-01-01 09:00:00
+5,TechTrend Bullring,David Clark,09:30:00,20:00:00,3,2026-01-01 09:00:00
+6,TechTrend Trinity Leeds,Rachel Green,09:00:00,20:00:00,4,2026-01-01 09:00:00
+7,TechTrend Buchanan Galleries,Andrew Scott,10:00:00,19:00:00,5,2026-01-01 09:00:00
+8,TechTrend Liverpool ONE,Sophie Turner,09:00:00,20:00:00,6,2026-01-01 09:00:00
+9,TechTrend Cabot Circus,Thomas Hall,09:30:00,20:00:00,7,2026-01-01 09:00:00
+10,TechTrend Meadowhall,Jessica White,09:00:00,21:00:00,8,2026-01-01 09:00:00

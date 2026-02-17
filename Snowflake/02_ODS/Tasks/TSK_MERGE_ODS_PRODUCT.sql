@@ -1,0 +1,9 @@
+-- =================================================================
+-- TASK: TECHTREND_DB.ODS.TSK_MERGE_ODS_PRODUCT
+-- =================================================================
+CREATE OR REPLACE TASK TECHTREND_DB.ODS.TSK_MERGE_ODS_PRODUCT
+WAREHOUSE = COMPUTE_WH
+SCHEDULE = 'USING CRON 0 * * * * UTC'
+WHEN SYSTEM$STREAM_HAS_DATA ('TECHTREND_DB.STAGING.STRM_STG_PRODUCT')
+AS
+CALL TECHTREND_DB.ODS.PRC_MERGE_ODS_PRODUCT();

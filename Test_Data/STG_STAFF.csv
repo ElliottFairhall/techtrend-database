@@ -1,0 +1,21 @@
+STAFF_ID,STAFF_FIRST_NAME,STAFF_MIDDLE_NAME,STAFF_LAST_NAME,POSITION_TITLE,MANAGER_ID,PAYROLL_NUMBER,CONTACT_PREFERENCE,STORE_ID,CREATED_ON
+1,James,,Wilson,Store Manager,,TT-001,Email,1,2026-01-01 08:00:00
+2,Sarah,Anne,Mitchell,Store Manager,,TT-002,Phone,2,2026-01-01 08:00:00
+3,Michael,John,Brown,Store Manager,,TT-003,Email,3,2026-01-01 08:00:00
+4,Emma,,Thompson,Store Manager,,TT-004,Email,4,2026-01-01 08:00:00
+5,David,William,Clark,Store Manager,,TT-005,Phone,5,2026-01-01 08:00:00
+6,Rachel,,Green,Store Manager,,TT-006,Email,6,2026-01-01 08:00:00
+7,Andrew,James,Scott,Store Manager,,TT-007,Email,7,2026-01-01 08:00:00
+8,Sophie,,Turner,Store Manager,,TT-008,Phone,8,2026-01-01 08:00:00
+9,Thomas,Robert,Hall,Store Manager,,TT-009,Email,9,2026-01-01 08:00:00
+10,Jessica,Mary,White,Store Manager,,TT-010,Email,10,2026-01-01 08:00:00
+11,Peter,,Jones,Sales Associate,1,TT-011,Email,1,2026-01-01 08:00:00
+12,Lisa,Ann,Smith,Sales Associate,1,TT-012,Phone,1,2026-01-01 08:00:00
+13,Mark,,Taylor,Sales Associate,2,TT-013,Email,2,2026-01-01 08:00:00
+14,Karen,,Williams,Senior Sales,2,TT-014,Email,2,2026-01-01 08:00:00
+15,Steven,Paul,Davis,Sales Associate,3,TT-015,Phone,3,2026-01-01 08:00:00
+16,Jennifer,,Moore,Technical Specialist,3,TT-016,Email,3,2026-01-01 08:00:00
+17,Christopher,,Anderson,Sales Associate,4,TT-017,Email,4,2026-01-01 08:00:00
+18,Michelle,Kate,Jackson,Senior Sales,4,TT-018,Phone,4,2026-01-01 08:00:00
+19,Daniel,,Harris,Sales Associate,5,TT-019,Email,5,2026-01-01 08:00:00
+20,Amanda,,Martin,Technical Specialist,5,TT-020,Email,5,2026-01-01 08:00:00

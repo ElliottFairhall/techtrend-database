@@ -1,0 +1,8 @@
+-- Create Event Table for Telemetry
+CREATE EVENT TABLE IF NOT EXISTS TECHTREND_EVENTS;
+
+-- Associate Event Table with the Account (Requires ACCOUNTADMIN)
+-- ALTER ACCOUNT SET EVENT_TABLE = TECHTREND_DB.PUBLIC.TECHTREND_EVENTS;
+
+-- Set Log Level for the Database
+ALTER DATABASE TECHTREND_DB SET LOG_LEVEL = INFO;

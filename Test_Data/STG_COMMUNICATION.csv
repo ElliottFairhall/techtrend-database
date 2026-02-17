@@ -1,0 +1,11 @@
+COMMUNICATION_ID,DATETIME,TYPE,CONTENT,CUSTOMER_ID,CREATED_ON
+1,2026-01-15 11:00:00,Email,Thank you for your purchase at TechTrend Oxford Street. Your order #1 for MacBook Pro 14 has been confirmed.,1,2026-01-15 11:00:00
+2,2026-01-15 12:00:00,Email,Thank you for your purchase at TechTrend Manchester Arndale. Your order #2 has been confirmed.,2,2026-01-15 12:00:00
+3,2026-01-15 15:00:00,Email,Your online order #3 has been dispatched and will arrive within 2-3 business days.,3,2026-01-15 15:00:00
+4,2026-01-16 10:00:00,SMS,Your TechTrend receipt for order #4 (£598.80). Thank you for shopping with us!,4,2026-01-16 10:00:00
+5,2026-01-16 13:00:00,Email,Thank you for your purchase. You earned 42 loyalty points today!,5,2026-01-16 13:00:00
+6,2026-01-17 09:00:00,Email,Your online order #7 is ready for collection at TechTrend Oxford Street.,7,2026-01-17 09:00:00
+7,2026-01-17 14:00:00,Email,Order #9 dispatched via Royal Mail tracked delivery. Tracking: RM123456789GB,9,2026-01-17 14:00:00
+8,2026-01-18 10:30:00,Phone,Customer enquiry about extended warranty options for MacBook Pro purchase.,11,2026-01-18 10:30:00
+9,2026-01-18 15:00:00,Email,Welcome to TechTrend Loyalty! You earned 500 bonus points as a new member.,11,2026-01-18 15:00:00
+10,2026-01-19 13:00:00,Email,Congratulations! You redeemed 200 points for a £20 discount on your order.,15,2026-01-19 13:00:00

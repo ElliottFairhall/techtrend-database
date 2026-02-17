@@ -1,0 +1,29 @@
+-- =================================================================
+-- PROCEDURE: TECHTREND_DB.UTILS.UTL_LOG_EVENT
+-- =================================================================
+CREATE OR REPLACE PROCEDURE TECHTREND_DB.UTILS.UTL_LOG_EVENT(
+    LEVEL STRING,
+    MESSAGE STRING,
+    PROCEDURE_NAME STRING DEFAULT NULL,
+    TAGS STRING DEFAULT NULL
+)
+RETURNS STRING
+LANGUAGE SQL
+EXECUTE AS CALLER
+AS
+$$
+DECLARE
+    LOG_TEXT STRING;
+BEGIN
+    LOG_TEXT := :MESSAGE || ' | Proc: ' || IFNULL(:PROCEDURE_NAME, 'N/A') || ' | Tags: ' || IFNULL(:TAGS, 'N/A');
+
+    CASE UPPER(:LEVEL)
+        WHEN 'INFO'  THEN SYSTEM$LOG_INFO(:LOG_TEXT);
+        WHEN 'WARN'  THEN SYSTEM$LOG_WARN(:LOG_TEXT);
+        WHEN 'ERROR' THEN SYSTEM$LOG_ERROR(:LOG_TEXT);
+        ELSE SYSTEM$LOG(:LEVEL, :LOG_TEXT);
+    END CASE;
+
+    RETURN 'Logged: ' || :LEVEL;
+END
+$$;

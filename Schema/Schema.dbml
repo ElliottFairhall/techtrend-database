@@ -1,0 +1,807 @@
+// =============================================================================
+// TechTrend Retail Data Platform - Enterprise Data Model
+// =============================================================================
+// Purpose:    Comprehensive data model for UK-based technology retail chain
+// Platform:   Snowflake Cloud Data Platform
+// Version:    2.0.0
+// Author:     Elliott Fairhall
+// Updated:    2026-01-17
+// =============================================================================
+// Data Modeling Patterns Demonstrated:
+//   - Kimball Star Schema (dimensional modeling)
+//   - Slowly Changing Dimensions (SCD Type 1 & Type 2)
+//   - Role-Playing Dimensions (date dimension)
+//   - Conformed Dimensions (shared across facts)
+//   - Junk Dimensions (transaction flags)
+//   - Degenerate Dimensions (transaction IDs in facts)
+//   - Bridge Tables (many-to-many relationships)
+//   - Data Vault 2.0 concepts in ODS layer (hash keys, audit columns)
+// =============================================================================
+
+Project TechTrendDB {
+    database_type: 'Snowflake'
+    Note: '''
+    **TechTrend Retail Data Platform**
+
+    Founded in 2005, TechTrend has grown from a single store to 30 locations
+    across the UK, specialising in high-quality technology products.
+
+    This data model supports:
+    - Multi-store retail operations
+    - Customer loyalty programme
+    - Staff performance and payroll
+    - Inventory management with reorder alerts
+    - E-commerce integration
+    - Advanced analytics and forecasting
+
+    **Architecture Layers:**
+    - STAGING: Raw data landing (CDC-enabled)
+    - ODS: Operational Data Store (deduplicated, audit-tracked)
+    - DOMAIN: Star Schema (dimensional model for analytics)
+    '''
+}
+
+// =============================================================================
+// TABLE GROUPS - Logical Organisation
+// =============================================================================
+
+TableGroup operational_entities {
+    product
+    customer
+    store
+    staff
+    geography
+}
+
+TableGroup transactional_entities {
+    purchase
+    purchase_item
+    timesheet
+    communication
+    loyalty_program
+}
+
+TableGroup dimensional_model {
+    dim_date
+    dim_customer
+    dim_product
+    dim_store
+    dim_staff
+    dim_geography
+    dim_payment_method
+    dim_transaction_flags
+}
+
+TableGroup fact_tables {
+    fct_sales
+    fct_loyalty
+    fct_timesheet
+    fct_inventory_snapshot
+}
+
+// =============================================================================
+// DIMENSION TABLES - Descriptive Context for Facts
+// =============================================================================
+
+Table dim_date [note: 'Role-playing date dimension - SCD Type 0 (fixed)'] {
+    date_key integer [primary key, note: 'Surrogate key in YYYYMMDD format']
+    full_date date [not null, unique, note: 'Calendar date']
+    day_of_week integer [not null, note: '1=Monday, 7=Sunday (ISO)']
+    day_name varchar(10) [not null, note: 'Monday, Tuesday, etc.']
+    day_of_month integer [not null, note: '1-31']
+    day_of_year integer [not null, note: '1-366']
+    week_of_year integer [not null, note: 'ISO week number 1-53']
+    month_number integer [not null, note: '1-12']
+    month_name varchar(10) [not null, note: 'January, February, etc.']
+    month_short varchar(3) [not null, note: 'Jan, Feb, etc.']
+    quarter_number integer [not null, note: '1-4']
+    quarter_name varchar(2) [not null, note: 'Q1, Q2, Q3, Q4']
+    year_number integer [not null, note: 'Calendar year']
+    fiscal_year integer [not null, note: 'Fiscal year (Apr-Mar for UK)']
+    fiscal_quarter integer [not null, note: 'Fiscal quarter 1-4']
+    is_weekend boolean [not null, note: 'TRUE if Saturday or Sunday']
+    is_uk_bank_holiday boolean [not null, note: 'TRUE if UK bank holiday']
+    uk_bank_holiday_name varchar(50) [note: 'Name of bank holiday if applicable']
+    is_month_end boolean [not null, note: 'Last day of calendar month']
+    is_quarter_end boolean [not null, note: 'Last day of quarter']
+    is_year_end boolean [not null, note: 'Last day of year']
+
+    indexes {
+        date_key [pk]
+        full_date [unique]
+        (year_number, month_number) [name: 'idx_year_month']
+        (fiscal_year, fiscal_quarter) [name: 'idx_fiscal']
+    }
+}
+
+Table dim_customer [note: 'Customer dimension - SCD Type 2 for address changes'] {
+    customer_key integer [primary key, increment, note: 'Surrogate key (auto-increment)']
+    customer_id integer [not null, note: 'Natural key from source system']
+    customer_name varchar(255) [not null, note: 'Full name of customer']
+    email varchar(255) [not null, note: 'Email address (PII - encrypted at rest)']
+    phone varchar(20) [note: 'UK phone number format']
+    address_street varchar(255) [note: 'Street address line']
+    address_city varchar(100) [note: 'City/Town name']
+    address_county varchar(100) [note: 'County (UK administrative area)']
+    address_postcode varchar(10) [note: 'UK postcode format (e.g., SW1A 1AA)']
+    loyalty_member_flag boolean [not null, default: false, note: 'Active loyalty programme member']
+    loyalty_tier varchar(20) [note: 'Bronze, Silver, Gold, Platinum']
+    customer_segment varchar(50) [note: 'Derived segment: High Value, Regular, Occasional']
+    acquisition_date date [note: 'Date customer first purchased']
+    acquisition_channel varchar(50) [note: 'How customer was acquired: Store, Online, Referral']
+    is_active boolean [not null, default: true, note: 'FALSE if customer churned/deleted']
+
+    // SCD Type 2 tracking columns
+    effective_from timestamp [not null, note: 'Record validity start']
+    effective_to timestamp [note: 'Record validity end (NULL = current)']
+    is_current boolean [not null, default: true, note: 'TRUE for current record version']
+
+    // Audit columns
+    source_system varchar(50) [not null, default: 'TECHTREND_OLTP', note: 'Source system identifier']
+    dw_insert_ts timestamp [not null, note: 'Warehouse insertion timestamp']
+    dw_update_ts timestamp [not null, note: 'Warehouse update timestamp']
+    md5_hash varchar(32) [not null, note: 'Hash for change detection']
+
+    indexes {
+        customer_key [pk]
+        customer_id [name: 'idx_natural_key']
+        (customer_id, is_current) [name: 'idx_current_lookup']
+        email [name: 'idx_email']
+        address_postcode [name: 'idx_postcode']
+        loyalty_tier [name: 'idx_loyalty']
+        customer_segment [name: 'idx_segment']
+    }
+}
+
+Table dim_product [note: 'Product dimension - SCD Type 2 for price changes'] {
+    product_key integer [primary key, increment, note: 'Surrogate key']
+    product_id integer [not null, note: 'Natural key from source']
+    product_name varchar(255) [not null, note: 'Product display name']
+    product_sku varchar(50) [unique, note: 'Stock Keeping Unit code']
+    category varchar(100) [not null, note: 'Primary category: Laptops, Smartphones, etc.']
+    subcategory varchar(100) [note: 'Sub-category for detailed classification']
+    brand varchar(100) [note: 'Manufacturer/Brand name']
+    current_price decimal(10,2) [not null, note: 'Current selling price (GBP)']
+    cost_price decimal(10,2) [not null, note: 'Cost/purchase price (GBP)']
+    margin_percent decimal(5,2) [note: 'Calculated margin percentage']
+    warranty_months integer [not null, note: 'Warranty period in months']
+    is_discontinued boolean [not null, default: false, note: 'Product no longer sold']
+    launch_date date [note: 'Date product was introduced']
+
+    // SCD Type 2 columns
+    effective_from timestamp [not null, note: 'Record validity start']
+    effective_to timestamp [note: 'Record validity end']
+    is_current boolean [not null, default: true]
+
+    // Audit columns
+    source_system varchar(50) [not null, default: 'TECHTREND_OLTP']
+    dw_insert_ts timestamp [not null]
+    dw_update_ts timestamp [not null]
+    md5_hash varchar(32) [not null]
+
+    indexes {
+        product_key [pk]
+        product_id [name: 'idx_natural_key']
+        product_sku [unique]
+        (product_id, is_current) [name: 'idx_current_lookup']
+        category [name: 'idx_category']
+        (category, subcategory) [name: 'idx_category_sub']
+        brand [name: 'idx_brand']
+    }
+}
+
+Table dim_store [note: 'Store location dimension - SCD Type 1'] {
+    store_key integer [primary key, increment, note: 'Surrogate key']
+    store_id integer [not null, unique, note: 'Natural key']
+    store_name varchar(255) [not null, note: 'Store display name']
+    store_code varchar(10) [unique, note: 'Short code (e.g., LON-01)']
+    store_type varchar(50) [not null, note: 'Flagship, Standard, Outlet, Kiosk']
+    manager_name varchar(255) [not null, note: 'Current store manager']
+    manager_employee_id integer [note: 'FK to staff for manager']
+    opening_time time [not null, note: 'Standard opening time']
+    closing_time time [not null, note: 'Standard closing time']
+    store_size_sqft integer [note: 'Store size in square feet']
+    has_repair_centre boolean [not null, default: false]
+    has_click_collect boolean [not null, default: true]
+
+    // Denormalised geography (from dim_geography for query performance)
+    city varchar(100) [not null]
+    county varchar(100) [not null]
+    region varchar(50) [not null, note: 'UK region: London, South East, etc.']
+    country varchar(50) [not null, default: 'United Kingdom']
+    postcode varchar(10) [not null, note: 'Store postcode']
+    latitude decimal(9,6) [note: 'GPS latitude']
+    longitude decimal(9,6) [note: 'GPS longitude']
+
+    // Store status
+    is_active boolean [not null, default: true]
+    opened_date date [note: 'Date store opened']
+    closed_date date [note: 'Date store closed (if applicable)']
+
+    // Audit columns
+    dw_insert_ts timestamp [not null]
+    dw_update_ts timestamp [not null]
+
+    indexes {
+        store_key [pk]
+        store_id [unique]
+        store_code [unique]
+        city [name: 'idx_city']
+        region [name: 'idx_region']
+        store_type [name: 'idx_type']
+    }
+}
+
+Table dim_staff [note: 'Staff/Employee dimension - SCD Type 2'] {
+    staff_key integer [primary key, increment, note: 'Surrogate key']
+    staff_id integer [not null, note: 'Natural key (employee ID)']
+    payroll_number varchar(20) [unique, note: 'Payroll system reference']
+    first_name varchar(100) [not null]
+    middle_name varchar(100)
+    last_name varchar(100) [not null]
+    full_name varchar(255) [not null, note: 'Computed: First + Middle + Last']
+    position_title varchar(100) [not null, note: 'Job title']
+    department varchar(50) [note: 'Sales, Management, Support, etc.']
+    employment_type varchar(20) [not null, note: 'Full-time, Part-time, Contract']
+
+    // Hierarchy
+    manager_staff_id integer [note: 'Self-referencing FK to manager']
+    manager_name varchar(255) [note: 'Denormalised manager name']
+
+    // Assignment
+    store_id integer [not null, note: 'Primary store assignment']
+    store_name varchar(255) [note: 'Denormalised store name']
+
+    // Contact
+    contact_email varchar(255)
+    contact_phone varchar(20)
+    contact_preference varchar(20) [note: 'Email, Phone, SMS']
+
+    // Employment dates
+    hire_date date [not null]
+    termination_date date [note: 'NULL if still employed']
+    is_active boolean [not null, default: true]
+
+    // Compensation (for timesheet calculations)
+    hourly_rate decimal(10,2) [note: 'Standard hourly rate (GBP)']
+    annual_salary decimal(12,2) [note: 'For salaried employees']
+
+    // SCD Type 2
+    effective_from timestamp [not null]
+    effective_to timestamp
+    is_current boolean [not null, default: true]
+
+    // Audit
+    dw_insert_ts timestamp [not null]
+    dw_update_ts timestamp [not null]
+    md5_hash varchar(32) [not null]
+
+    indexes {
+        staff_key [pk]
+        staff_id [name: 'idx_natural_key']
+        payroll_number [unique]
+        (staff_id, is_current) [name: 'idx_current_lookup']
+        store_id [name: 'idx_store']
+        position_title [name: 'idx_position']
+        manager_staff_id [name: 'idx_manager']
+    }
+}
+
+Table dim_geography [note: 'Geographic hierarchy dimension - SCD Type 0'] {
+    geography_key integer [primary key, increment, note: 'Surrogate key']
+    geography_id integer [not null, unique, note: 'Natural key']
+    postcode_area varchar(4) [not null, note: 'Postcode area (e.g., SW, EC, M)']
+    postcode_district varchar(6) [not null, note: 'Postcode district (e.g., SW1A)']
+    city varchar(100) [not null]
+    county varchar(100) [not null]
+    region varchar(50) [not null, note: 'UK Government Office Region']
+    country varchar(50) [not null, default: 'United Kingdom']
+
+    // Demographics (for market analysis)
+    population integer [note: 'Estimated population']
+    median_income decimal(10,2) [note: 'Median household income (GBP)']
+    urban_rural_class varchar(20) [note: 'Urban, Suburban, Rural']
+
+    // Audit
+    dw_insert_ts timestamp [not null]
+
+    indexes {
+        geography_key [pk]
+        geography_id [unique]
+        postcode_area [name: 'idx_postcode_area']
+        city [name: 'idx_city']
+        region [name: 'idx_region']
+    }
+}
+
+Table dim_payment_method [note: 'Payment method dimension - SCD Type 0'] {
+    payment_method_key integer [primary key, increment, note: 'Surrogate key']
+    payment_method_code varchar(20) [not null, unique, note: 'CASH, CARD_DEBIT, CARD_CREDIT, etc.']
+    payment_method_name varchar(50) [not null, note: 'Display name']
+    payment_category varchar(30) [not null, note: 'Cash, Card, Digital, Finance']
+    card_network varchar(20) [note: 'Visa, Mastercard, Amex (if card)']
+    is_contactless boolean [not null, default: false]
+    processing_fee_percent decimal(4,2) [note: 'Transaction fee percentage']
+    settlement_days integer [note: 'Days to settlement']
+    is_active boolean [not null, default: true]
+
+    dw_insert_ts timestamp [not null]
+
+    indexes {
+        payment_method_key [pk]
+        payment_method_code [unique]
+        payment_category [name: 'idx_category']
+    }
+}
+
+Table dim_transaction_flags [note: 'Junk dimension for transaction boolean flags'] {
+    transaction_flags_key integer [primary key, note: 'Surrogate key (computed)']
+    is_online_order boolean [not null, note: 'Order placed online']
+    is_click_collect boolean [not null, note: 'Click & Collect order']
+    is_gift_purchase boolean [not null, note: 'Marked as gift']
+    is_trade_in boolean [not null, note: 'Includes trade-in']
+    has_extended_warranty boolean [not null, note: 'Extended warranty purchased']
+    has_discount_applied boolean [not null, note: 'Any discount applied']
+    has_loyalty_redemption boolean [not null, note: 'Loyalty points redeemed']
+
+    // Derived flag description
+    flags_description varchar(255) [note: 'Human-readable flag summary']
+
+    dw_insert_ts timestamp [not null]
+
+    indexes {
+        transaction_flags_key [pk]
+        is_online_order [name: 'idx_online']
+    }
+}
+
+// =============================================================================
+// FACT TABLES - Measurable Business Events
+// =============================================================================
+
+Table fct_sales [note: 'Sales fact - grain: one row per line item'] {
+    sales_key integer [primary key, increment, note: 'Surrogate key']
+
+    // Degenerate dimensions (transaction identifiers)
+    purchase_id integer [not null, note: 'Transaction header ID']
+    purchase_item_id integer [not null, note: 'Line item ID']
+    receipt_number varchar(20) [note: 'Customer receipt number']
+
+    // Foreign keys to dimensions
+    sale_date_key integer [not null, ref: > dim_date.date_key, note: 'FK to date dimension']
+    customer_key integer [not null, ref: > dim_customer.customer_key, note: 'FK to customer dimension']
+    product_key integer [not null, ref: > dim_product.product_key, note: 'FK to product dimension']
+    store_key integer [not null, ref: > dim_store.store_key, note: 'FK to store dimension']
+    staff_key integer [ref: > dim_staff.staff_key, note: 'FK to sales associate']
+    payment_method_key integer [not null, ref: > dim_payment_method.payment_method_key, note: 'FK to payment method']
+    transaction_flags_key integer [not null, ref: > dim_transaction_flags.transaction_flags_key, note: 'FK to junk dimension']
+
+    // Measures - additive
+    quantity integer [not null, note: 'Units sold']
+    unit_price decimal(10,2) [not null, note: 'Price per unit at time of sale (GBP)']
+    unit_cost decimal(10,2) [not null, note: 'Cost per unit at time of sale (GBP)']
+    gross_amount decimal(12,2) [not null, note: 'quantity * unit_price']
+    discount_amount decimal(10,2) [not null, default: 0, note: 'Line item discount (GBP)']
+    net_amount decimal(12,2) [not null, note: 'gross_amount - discount_amount']
+    vat_amount decimal(10,2) [not null, note: 'UK VAT at 20%']
+    total_amount decimal(12,2) [not null, note: 'net_amount + vat_amount']
+    margin_amount decimal(10,2) [not null, note: 'net_amount - (quantity * unit_cost)']
+
+    // Measures - non-additive
+    margin_percent decimal(5,2) [note: 'margin_amount / net_amount * 100']
+
+    // Audit
+    source_system varchar(50) [not null, default: 'TECHTREND_OLTP']
+    dw_insert_ts timestamp [not null]
+
+    indexes {
+        sales_key [pk]
+        purchase_id [name: 'idx_purchase']
+        sale_date_key [name: 'idx_date']
+        customer_key [name: 'idx_customer']
+        product_key [name: 'idx_product']
+        store_key [name: 'idx_store']
+        (sale_date_key, store_key) [name: 'idx_date_store']
+        (sale_date_key, product_key) [name: 'idx_date_product']
+    }
+}
+
+Table fct_loyalty [note: 'Loyalty programme transactions - grain: one row per points event'] {
+    loyalty_key integer [primary key, increment, note: 'Surrogate key']
+
+    // Degenerate dimension
+    loyalty_transaction_id integer [not null, note: 'Source transaction ID']
+
+    // Foreign keys
+    transaction_date_key integer [not null, ref: > dim_date.date_key, note: 'When points were earned/redeemed']
+    customer_key integer [not null, ref: > dim_customer.customer_key]
+    store_key integer [not null, ref: > dim_store.store_key]
+    staff_key integer [ref: > dim_staff.staff_key, note: 'Staff who processed']
+    related_sales_key integer [ref: > fct_sales.sales_key, note: 'Associated sale (if earn)']
+
+    // Transaction type
+    transaction_type varchar(20) [not null, note: 'EARN, REDEEM, ADJUST, EXPIRE']
+
+    // Measures
+    points_amount integer [not null, note: 'Points earned (+) or redeemed (-)']
+    points_value_gbp decimal(10,2) [note: 'Monetary value of points']
+    running_balance integer [note: 'Customer balance after transaction']
+
+    // Context
+    earn_reason varchar(50) [note: 'Purchase, Bonus, Referral, Birthday']
+    redeem_reason varchar(50) [note: 'Discount, Gift Card, Partner Reward']
+
+    // Audit
+    source_system varchar(50) [not null, default: 'TECHTREND_LOYALTY']
+    dw_insert_ts timestamp [not null]
+
+    indexes {
+        loyalty_key [pk]
+        loyalty_transaction_id [name: 'idx_source_txn']
+        transaction_date_key [name: 'idx_date']
+        customer_key [name: 'idx_customer']
+        transaction_type [name: 'idx_type']
+        (customer_key, transaction_date_key) [name: 'idx_customer_date']
+    }
+}
+
+Table fct_timesheet [note: 'Staff timesheet fact - grain: one row per shift'] {
+    timesheet_key integer [primary key, increment, note: 'Surrogate key']
+
+    // Degenerate dimension
+    timesheet_id integer [not null, note: 'Source timesheet ID']
+
+    // Foreign keys
+    work_date_key integer [not null, ref: > dim_date.date_key, note: 'Date of shift']
+    staff_key integer [not null, ref: > dim_staff.staff_key]
+    store_key integer [not null, ref: > dim_store.store_key, note: 'Location worked']
+
+    // Time measures
+    clock_in_time time [not null, note: 'Shift start time']
+    clock_out_time time [not null, note: 'Shift end time']
+    scheduled_start time [note: 'Scheduled start for variance']
+    scheduled_end time [note: 'Scheduled end for variance']
+
+    // Duration measures (additive)
+    hours_worked decimal(4,2) [not null, note: 'Total hours worked']
+    hours_regular decimal(4,2) [not null, note: 'Regular hours (up to 8)']
+    hours_overtime decimal(4,2) [not null, default: 0, note: 'Overtime hours']
+    break_minutes integer [not null, default: 0, note: 'Unpaid break time']
+
+    // Pay measures (additive)
+    hourly_rate decimal(10,2) [not null, note: 'Rate for this shift']
+    overtime_rate decimal(10,2) [note: 'Overtime rate (typically 1.5x)']
+    regular_pay decimal(10,2) [not null, note: 'Regular hours * hourly_rate']
+    overtime_pay decimal(10,2) [not null, default: 0, note: 'Overtime hours * overtime_rate']
+    total_pay decimal(10,2) [not null, note: 'regular_pay + overtime_pay']
+
+    // Variance measures
+    minutes_late integer [default: 0, note: 'Minutes after scheduled start']
+    minutes_early_leave integer [default: 0, note: 'Minutes before scheduled end']
+
+    // Audit
+    source_system varchar(50) [not null, default: 'TECHTREND_TIMEKEEPING']
+    dw_insert_ts timestamp [not null]
+
+    indexes {
+        timesheet_key [pk]
+        timesheet_id [name: 'idx_source']
+        work_date_key [name: 'idx_date']
+        staff_key [name: 'idx_staff']
+        store_key [name: 'idx_store']
+        (staff_key, work_date_key) [name: 'idx_staff_date']
+    }
+}
+
+Table fct_inventory_snapshot [note: 'Daily inventory snapshot - grain: one row per product per store per day'] {
+    inventory_key integer [primary key, increment, note: 'Surrogate key']
+
+    // Foreign keys
+    snapshot_date_key integer [not null, ref: > dim_date.date_key, note: 'Snapshot date']
+    product_key integer [not null, ref: > dim_product.product_key]
+    store_key integer [not null, ref: > dim_store.store_key]
+
+    // Stock measures (semi-additive - can sum across products/stores but not dates)
+    quantity_on_hand integer [not null, note: 'Units in stock']
+    quantity_reserved integer [not null, default: 0, note: 'Reserved for orders']
+    quantity_available integer [not null, note: 'on_hand - reserved']
+    reorder_level integer [not null, note: 'Threshold for reorder']
+    reorder_quantity integer [not null, note: 'Standard reorder amount']
+
+    // Value measures (semi-additive)
+    stock_value_cost decimal(12,2) [not null, note: 'quantity_on_hand * unit_cost']
+    stock_value_retail decimal(12,2) [not null, note: 'quantity_on_hand * unit_price']
+
+    // Derived flags
+    is_below_reorder boolean [not null, note: 'quantity_available < reorder_level']
+    is_out_of_stock boolean [not null, note: 'quantity_available = 0']
+    days_of_supply integer [note: 'Estimated days until stockout']
+
+    // Audit
+    dw_insert_ts timestamp [not null]
+
+    indexes {
+        inventory_key [pk]
+        (snapshot_date_key, product_key, store_key) [unique, name: 'idx_unique_snapshot']
+        snapshot_date_key [name: 'idx_date']
+        product_key [name: 'idx_product']
+        store_key [name: 'idx_store']
+        is_below_reorder [name: 'idx_reorder_alert']
+        is_out_of_stock [name: 'idx_stockout']
+    }
+}
+
+// =============================================================================
+// OPERATIONAL TABLES - Source System Representation (ODS Layer)
+// =============================================================================
+
+Table product [note: 'ODS: Product master data'] {
+    product_id integer [primary key, increment, not null, note: 'Unique identifier for the product']
+    name varchar(255) [not null, note: 'Name of the product']
+    category varchar(255) [not null, note: 'Category of the product']
+    stock_level integer [not null, note: 'Current stock level of the product']
+    reorder_level integer [not null, note: 'Reorder level for the product']
+    price decimal(10,2) [not null, note: 'Price of the product (GBP)']
+    cost_price decimal(10,2) [not null, note: 'Cost price of the product (GBP)']
+    warranty_period integer [not null, note: 'Warranty period in months']
+    created_on timestamp [not null, note: 'Source system timestamp']
+
+    // ODS audit columns
+    md5_hash varchar(32) [not null, note: 'Change detection hash']
+    dw_insert_ts timestamp [not null, note: 'Warehouse insert time']
+    dw_update_ts timestamp [not null, note: 'Warehouse update time']
+
+    indexes {
+        product_id [pk]
+        name [name: 'idx_name']
+        category [name: 'idx_category']
+        stock_level [name: 'idx_stock']
+        reorder_level [name: 'idx_reorder']
+        price [name: 'idx_price']
+    }
+}
+
+Table customer [note: 'ODS: Customer master data'] {
+    customer_id integer [primary key, increment, unique, note: 'Unique identifier for the customer']
+    name varchar(255) [note: 'Name of the customer']
+    email varchar(255) [unique, note: 'Email address of the customer (PII)']
+    phone varchar(20) [note: 'Phone number of the customer']
+    address_street varchar(255) [note: 'Street address of the customer']
+    address_city varchar(100) [note: 'City of the customer']
+    address_county varchar(100) [note: 'County of the customer']
+    address_postcode varchar(10) [note: 'UK postcode (validated format)']
+    created_on timestamp [not null, note: 'Source system timestamp']
+
+    // ODS audit columns
+    md5_hash varchar(32) [not null]
+    dw_insert_ts timestamp [not null]
+    dw_update_ts timestamp [not null]
+
+    indexes {
+        customer_id [pk]
+        email [unique]
+        name [name: 'idx_name']
+        address_city [name: 'idx_city']
+        address_postcode [name: 'idx_postcode']
+    }
+}
+
+Table geography [note: 'ODS: Geographic reference data'] {
+    geography_id integer [primary key, unique, note: 'Unique identifier for geography']
+    city_name varchar(100) [not null, note: 'City name']
+    state_name varchar(100) [not null, note: 'County/region name']
+    country_name varchar(50) [not null, note: 'Country name']
+
+    // ODS audit columns
+    md5_hash varchar(32) [not null]
+    dw_insert_ts timestamp [not null]
+    dw_update_ts timestamp [not null]
+
+    indexes {
+        geography_id [pk]
+        city_name [name: 'idx_city']
+        state_name [name: 'idx_state']
+        country_name [name: 'idx_country']
+    }
+}
+
+Table store [note: 'ODS: Store locations'] {
+    store_id integer [primary key, increment, unique, note: 'Unique identifier for store']
+    name varchar(255) [not null, note: 'Store name']
+    manager_name varchar(255) [not null, note: 'Current manager name']
+    opening_hours time [not null, note: 'Opening time']
+    closing_hours time [not null, note: 'Closing time']
+    geography_id integer [not null, note: 'FK to geography']
+    created_on timestamp [not null, note: 'Source system timestamp']
+
+    // ODS audit columns
+    md5_hash varchar(32) [not null]
+    dw_insert_ts timestamp [not null]
+    dw_update_ts timestamp [not null]
+
+    indexes {
+        store_id [pk]
+        name [name: 'idx_name']
+        geography_id [name: 'idx_geography']
+        manager_name [name: 'idx_manager']
+        (geography_id, name) [unique, name: 'idx_geo_name']
+    }
+}
+
+Table staff [note: 'ODS: Employee records'] {
+    staff_id integer [primary key, unique, increment, note: 'Unique identifier for staff member']
+    staff_first_name varchar(100) [not null, note: 'First name']
+    staff_middle_name varchar(100) [note: 'Middle name']
+    staff_last_name varchar(100) [not null, note: 'Last name']
+    position_title varchar(100) [not null, note: 'Job title']
+    manager_id integer [note: 'Self-referencing FK to manager']
+    payroll_number varchar(20) [unique, note: 'Payroll reference']
+    contact_preference varchar(20) [not null, note: 'Preferred contact method']
+    store_id integer [not null, note: 'Primary store assignment']
+    created_on timestamp [not null]
+
+    // ODS audit columns
+    md5_hash varchar(32) [not null]
+    dw_insert_ts timestamp [not null]
+    dw_update_ts timestamp [not null]
+
+    indexes {
+        staff_id [pk]
+        payroll_number [unique]
+        store_id [name: 'idx_store']
+        manager_id [name: 'idx_manager']
+        position_title [name: 'idx_position']
+        (staff_first_name, staff_last_name) [name: 'idx_name']
+    }
+}
+
+Table timesheet [note: 'ODS: Time tracking records'] {
+    timesheet_id integer [primary key, unique, increment, note: 'Unique identifier']
+    staff_id integer [not null, note: 'FK to staff']
+    clock_in timestamp [not null, note: 'Clock in datetime']
+    clock_out timestamp [not null, note: 'Clock out datetime']
+    pay_rate decimal(10,2) [not null, note: 'Hourly pay rate']
+    payroll_cost decimal(10,2) [not null, note: 'Calculated payroll cost']
+    created_on timestamp [not null]
+
+    // ODS audit columns
+    md5_hash varchar(32) [not null]
+    dw_insert_ts timestamp [not null]
+    dw_update_ts timestamp [not null]
+
+    indexes {
+        timesheet_id [pk]
+        staff_id [name: 'idx_staff']
+        clock_in [name: 'idx_clock_in']
+        (staff_id, clock_in) [name: 'idx_staff_shift']
+    }
+}
+
+Table purchase [note: 'ODS: Sales transaction headers'] {
+    purchase_id integer [primary key, unique, increment, note: 'Unique identifier']
+    date date [not null, note: 'Transaction date']
+    total_amount decimal(12,2) [not null, note: 'Total amount']
+    discount_amount decimal(10,2) [not null, default: 0, note: 'Discount applied']
+    vat_amount decimal(10,2) [not null, default: 0, note: 'VAT amount (20%)']
+    payment_method varchar(50) [not null, note: 'Payment method used']
+    online_order_flag boolean [not null, default: false, note: 'Online order indicator']
+    customer_id integer [not null, note: 'FK to customer']
+    store_id integer [not null, note: 'FK to store']
+    created_on timestamp [not null]
+
+    // ODS audit columns
+    md5_hash varchar(32) [not null]
+    dw_insert_ts timestamp [not null]
+    dw_update_ts timestamp [not null]
+
+    indexes {
+        purchase_id [pk]
+        date [name: 'idx_date']
+        customer_id [name: 'idx_customer']
+        store_id [name: 'idx_store']
+        payment_method [name: 'idx_payment']
+        (date, store_id) [name: 'idx_date_store']
+    }
+}
+
+Table purchase_item [note: 'ODS: Sales transaction line items'] {
+    purchase_item_id integer [primary key, increment, unique, note: 'Unique identifier']
+    quantity integer [not null, note: 'Quantity purchased']
+    unit_price decimal(10,2) [not null, note: 'Price at time of sale']
+    purchase_id integer [not null, note: 'FK to purchase header']
+    product_id integer [not null, note: 'FK to product']
+    created_on timestamp [not null]
+
+    // ODS audit columns
+    md5_hash varchar(32) [not null]
+    dw_insert_ts timestamp [not null]
+    dw_update_ts timestamp [not null]
+
+    indexes {
+        purchase_item_id [pk]
+        purchase_id [name: 'idx_purchase']
+        product_id [name: 'idx_product']
+        (purchase_id, product_id) [name: 'idx_purchase_product']
+    }
+}
+
+Table communication [note: 'ODS: Customer communication log'] {
+    communication_id integer [primary key, increment, unique, note: 'Unique identifier']
+    datetime timestamp [not null, note: 'Communication timestamp']
+    type varchar(50) [not null, note: 'Email, Phone, SMS, Chat']
+    content text [not null, note: 'Communication content']
+    customer_id integer [not null, note: 'FK to customer']
+    created_on timestamp [not null]
+
+    // ODS audit columns
+    md5_hash varchar(32) [not null]
+    dw_insert_ts timestamp [not null]
+    dw_update_ts timestamp [not null]
+
+    indexes {
+        communication_id [pk]
+        customer_id [name: 'idx_customer']
+        type [name: 'idx_type']
+        datetime [name: 'idx_datetime']
+    }
+}
+
+Table loyalty_program [note: 'ODS: Loyalty programme transactions'] {
+    loyalty_programme_id integer [primary key, increment, unique, note: 'Unique identifier']
+    date date [not null, note: 'Transaction date']
+    points integer [not null, note: 'Points earned/redeemed']
+    type varchar(20) [not null, note: 'EARN, REDEEM, ADJUST']
+    purchase_id integer [not null, note: 'Related purchase']
+    customer_id integer [not null, note: 'FK to customer']
+    store_id integer [not null, note: 'FK to store']
+    staff_id integer [note: 'Processing staff member']
+    created_on timestamp [not null]
+
+    // ODS audit columns
+    md5_hash varchar(32) [not null]
+    dw_insert_ts timestamp [not null]
+    dw_update_ts timestamp [not null]
+
+    indexes {
+        loyalty_programme_id [pk]
+        customer_id [name: 'idx_customer']
+        purchase_id [name: 'idx_purchase']
+        date [name: 'idx_date']
+        type [name: 'idx_type']
+    }
+}
+
+// =============================================================================
+// RELATIONSHIPS - Foreign Key Definitions
+// =============================================================================
+
+// Store relationships
+Ref store_geography: store.geography_id > geography.geography_id [note: 'Store is located in geography']
+
+// Staff relationships
+Ref staff_store: staff.store_id > store.store_id [note: 'Staff works at store']
+Ref staff_manager: staff.manager_id > staff.staff_id [note: 'Staff reports to manager (self-ref)']
+
+// Timesheet relationships
+Ref timesheet_staff: timesheet.staff_id > staff.staff_id [note: 'Timesheet belongs to staff']
+
+// Purchase relationships
+Ref purchase_customer: purchase.customer_id > customer.customer_id [note: 'Purchase made by customer']
+Ref purchase_store: purchase.store_id > store.store_id [note: 'Purchase at store']
+
+// Purchase item relationships
+Ref item_purchase: purchase_item.purchase_id > purchase.purchase_id [note: 'Line item in purchase']
+Ref item_product: purchase_item.product_id > product.product_id [note: 'Line item for product']
+
+// Communication relationships
+Ref comm_customer: communication.customer_id > customer.customer_id [note: 'Communication with customer']
+
+// Loyalty relationships
+Ref loyalty_customer: loyalty_program.customer_id > customer.customer_id [note: 'Loyalty for customer']
+Ref loyalty_purchase: loyalty_program.purchase_id > purchase.purchase_id [note: 'Loyalty from purchase']
+Ref loyalty_store: loyalty_program.store_id > store.store_id [note: 'Loyalty at store']
+Ref loyalty_staff: loyalty_program.staff_id > staff.staff_id [note: 'Processed by staff']
+
+// =============================================================================
+// END OF SCHEMA
+// =============================================================================
