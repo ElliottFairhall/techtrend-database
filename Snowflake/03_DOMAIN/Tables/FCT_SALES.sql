@@ -51,7 +51,7 @@
 --   - Search optimization on PURCHASE_ID and RECEIPT_NUMBER for lookups
 -- =============================================================================
 
-CREATE OR REPLACE TABLE TECHTREND_DB.DOMAIN.FCT_SALES (
+CREATE TABLE IF NOT EXISTS TECHTREND_DB.DOMAIN.FCT_SALES (
     -- ==========================================================================
     -- Surrogate Key
     -- ==========================================================================
