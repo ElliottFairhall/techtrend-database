@@ -1,12 +1,17 @@
 # TechTrend Database
 
+> Architecture and design rationale: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+
 [![Snowflake](https://img.shields.io/badge/Snowflake-Cloud%20Data%20Platform-29B5E8?style=flat&logo=snowflake)](https://www.snowflake.com/)
 [![SQL](https://img.shields.io/badge/SQL-Snowflake%20Dialect-lightgrey)](https://docs.snowflake.com/)
-[![Status](https://img.shields.io/badge/Status-Production--Ready-success)](https://github.com/ElliottFairhall/techtrend-database)
+[![Status](https://img.shields.io/badge/Status-Learning%20project-blue)](docs/ARCHITECTURE.md)
 
-A production-grade Snowflake Cloud Data Platform for TechTrend, a UK-based technology retail chain. The platform
-implements a full medallion architecture with dimensional modelling, SCD Type 2 history tracking, ETL orchestration, a
-business intelligence layer, and a data governance framework.
+A Snowflake data platform design for TechTrend, a fictional UK technology retail chain, built as a learning and
+portfolio project. It models a medallion architecture (staging, ODS, domain) with dimensional modelling, SCD Type 2
+history tracking, load procedures, a business intelligence layer and a governance framework.
+
+**Status:** a set of design scripts, not a production system. It has no automated tests and is not deployed anywhere.
+The scripts have not been run end to end, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) lists the known gaps.
 
 ______________________________________________________________________
 
@@ -16,10 +21,11 @@ ______________________________________________________________________
   (analytics)
 - **Dimensional Model** - 8 dimensions and 4 fact tables following Kimball methodology with a 6-dimension star schema
 - **SCD Type 2** - Full history tracking for customers, products, and staff with point-in-time accuracy
-- **ETL Orchestration** - Master procedure running a 4-phase sequential pipeline with comprehensive error handling
+- **ETL Orchestration** - Master procedure `PRC_LOAD_ALL_LAYERS` that sequences the load layers (see ETL Pipeline)
 - **Business Intelligence Layer** - 5 analytical views covering sales, customer 360, store performance, product
   analytics, and loyalty
-- **Data Quality Framework** - 25+ automated validation rules across 6 quality dimensions with daily scheduling
+- **Data Quality Framework** - 20 seeded validation rules across 6 quality dimensions, with a daily task that is created
+  suspended
 - **Column and Row-Level Security** - Masking policies for PII and row access policies for store, consent, and staff
   data
 - **UK-Specific Features** - Fiscal year (April 6 to April 5), VAT calculations, bank holidays, and postcode validation
@@ -112,14 +118,16 @@ ______________________________________________________________________
 
 ## ETL Pipeline
 
-The master orchestration procedure `PRC_LOAD_ALL_LAYERS` runs a 4-phase sequential pipeline:
+The master orchestration procedure `PRC_LOAD_ALL_LAYERS` is written as a 4-phase sequential pipeline:
 
-1. **Phase 1 - ODS Layer**: Deduplicate and load from Staging via CDC streams
-2. **Phase 2 - Dimensions**: Apply SCD Type 1/2 logic to all dimension tables
+1. **Phase 1 - ODS Layer**: Deduplicate and load from Staging via CDC streams. Only the customer merge
+   (`PRC_MERGE_ODS_CUSTOMER`) is called so far; the other ODS merges still need adding to the procedure.
+2. **Phase 2 - Dimensions**: Apply SCD Type 1/2 logic to the dimension tables
 3. **Phase 3 - Facts**: Load fact tables with point-in-time dimension joins
-4. **Phase 4 - Data Quality**: Execute 25+ validation rules and update dashboards
+4. **Phase 4 - Data Quality**: Run the seeded validation rules (optional, via the first parameter)
 
-Each phase handles errors independently so a failure in one layer does not block others.
+Each call sits in its own exception block, so one failure is counted and logged and the run continues. Data quality
+failures are recorded but do not stop a load.
 
 **Point-in-time join example**:
 
@@ -208,7 +216,8 @@ ______________________________________________________________________
 
 ### Prerequisites
 
-- Snowflake account with `ACCOUNTADMIN` role
+- Snowflake account and a role that can create a database and warehouse (`SYSADMIN` is enough). `ACCOUNTADMIN` is only
+  needed for the optional account-level event table in `01_SETUP_LOGGING.sql`
 - Warehouse named `COMPUTE_WH` (or update scripts accordingly)
 
 ### Sequential Deployment
@@ -252,7 +261,7 @@ CALL TECHTREND_DB.UTILS.PRC_LOAD_ALL_LAYERS(TRUE, NULL);
 ### Daily Operations
 
 ```sql
--- Enable the scheduled daily pipeline (runs at 2 AM UTC)
+-- The daily pipeline task is commented out in PRC_LOAD_ALL_LAYERS.sql. Uncomment it to create it (2 AM UTC), then:
 ALTER TASK TECHTREND_DB.UTILS.TSK_DAILY_PIPELINE_RUN RESUME;
 
 -- Monitor task history
@@ -268,6 +277,18 @@ ______________________________________________________________________
 Table scripts use `CREATE TABLE IF NOT EXISTS`, so running them again never drops or empties a table that already holds
 data. The trade-off is that they do not change an existing table: to alter a column, write an explicit `ALTER TABLE` and
 update the script to match, or drop the table on purpose in a development account.
+
+## Known limitations
+
+- No automated tests; the scripts have not been run end to end.
+- `Stored Procedures/` holds PostgreSQL syntax and does not run on Snowflake. The Snowflake versions are under
+  `Snowflake/`.
+- Some loaders may reference column names that differ from the ODS tables (for example `PRC_LOAD_DIM_PRODUCT`).
+- Merges ignore deletes, and the scripts assume a warehouse named `COMPUTE_WH`.
+
+The full list, with the reasoning behind the design, is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+______________________________________________________________________
 
 ## Tech Stack
 
