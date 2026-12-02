@@ -1,0 +1,60 @@
+<mxfile host="drawio-design">
+  <diagram id="page-1" name="Ingestion to ODS">
+    <mxGraphModel grid="1" gridSize="10" background="#f9fafb">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="CSV" value="Test_Data CSV and LOAD_TEST_DATA.sql - (synthetic, internal stage)" style="whiteSpace=wrap;html=1;fontSize=12;shape=document;boundedLbl=1;fontFamily=Inter;fillColor=#bb7287;strokeColor=#bb7287;fontColor=#0f1729;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="160" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="STG" value="STAGING.STG_* (10 tables) - (Snowflake tables + 10 streams)" style="whiteSpace=wrap;html=1;fontSize=12;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;fontFamily=Inter;fillColor=#659eb9;strokeColor=#365c7d;fontColor=#0f1729;" vertex="1" parent="1">
+          <mxGeometry x="153.25" y="264" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="VW" value="ODS.VW_ODS_* - (SQL views, dedupe)" style="whiteSpace=wrap;html=1;fontSize=12;rounded=1;fontFamily=Inter;fillColor=#365c7d;strokeColor=#365c7d;fontColor=#ffffff;absoluteArcSize=1;arcSize=24;" vertex="1" parent="1">
+          <mxGeometry x="153.25" y="484" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="TSK" value="ODS.TSK_MERGE_ODS_* - (Snowflake tasks, hourly CRON)" style="whiteSpace=wrap;html=1;fontSize=12;rounded=1;fontFamily=Inter;fillColor=#365c7d;strokeColor=#365c7d;fontColor=#ffffff;absoluteArcSize=1;arcSize=24;" vertex="1" parent="1">
+          <mxGeometry x="260" y="52" width="166.5" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="PRC" value="ODS.PRC_MERGE_ODS_* - (Scripting MERGE, MD5)" style="whiteSpace=wrap;html=1;fontSize=12;rounded=1;focus=1;fontFamily=Inter;fillColor=#f4717e;strokeColor=#f4717e;fontColor=#0f1729;absoluteArcSize=1;arcSize=24;" vertex="1" parent="1">
+          <mxGeometry x="150" y="684" width="166.5" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ODS" value="ODS.ODS_* (10 tables) - (Snowflake tables)" style="whiteSpace=wrap;html=1;fontSize=12;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;fontFamily=Inter;fillColor=#659eb9;strokeColor=#365c7d;fontColor=#0f1729;" vertex="1" parent="1">
+          <mxGeometry x="153.25" y="884" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-1" value="is loaded into" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;fontFamily=Inter;fontColor=#0f1729;strokeColor=#65758b;labelBackgroundColor=#f9fafb;" edge="1" parent="1" source="CSV" target="STG">
+          <mxGeometry relative="1" as="geometry" x="0.629">
+            <Array as="points">
+              <mxPoint x="120" y="170" />
+              <mxPoint x="233.25" y="170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-2" value="exposes new rows to" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;fontFamily=Inter;fontColor=#0f1729;strokeColor=#65758b;labelBackgroundColor=#f9fafb;" edge="1" parent="1" source="STG" target="VW">
+          <mxGeometry relative="1" as="geometry" x="0" />
+        </mxCell>
+        <mxCell id="edge-3" value="calls when stream has&lt;br&gt;data" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.6667;entryY=0.0;entryDx=0;entryDy=0;fontFamily=Inter;fontColor=#0f1729;strokeColor=#65758b;labelBackgroundColor=#f9fafb;" edge="1" parent="1" source="TSK" target="PRC">
+          <mxGeometry relative="1" as="geometry" x="-0.08">
+            <Array as="points">
+              <mxPoint x="343.25" y="148" />
+              <mxPoint x="456.5" y="148" />
+              <mxPoint x="456.5" y="660" />
+              <mxPoint x="261.006" y="660" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-4" value="feeds" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.3333;entryY=0.0;entryDx=0;entryDy=0;fontFamily=Inter;fontColor=#0f1729;strokeColor=#65758b;labelBackgroundColor=#f9fafb;" edge="1" parent="1" source="VW" target="PRC">
+          <mxGeometry relative="1" as="geometry" x="-0.726">
+            <Array as="points">
+              <mxPoint x="233.25" y="590" />
+              <mxPoint x="205.494" y="590" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-5" value="merges into" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;fontFamily=Inter;fontColor=#0f1729;strokeColor=#65758b;labelBackgroundColor=#f9fafb;" edge="1" parent="1" source="PRC" target="ODS">
+          <mxGeometry relative="1" as="geometry" x="0" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

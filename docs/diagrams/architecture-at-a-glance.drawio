@@ -1,0 +1,91 @@
+<mxfile host="drawio-design">
+  <diagram id="page-1" name="Overview">
+    <mxGraphModel grid="1" gridSize="10" background="#f9fafb">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="src" value="Test data CSV" style="whiteSpace=wrap;html=1;fontSize=12;shape=document;boundedLbl=1;fontFamily=Inter;fillColor=#bb7287;strokeColor=#bb7287;fontColor=#0f1729;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="stg" value="STAGING tables and streams" style="whiteSpace=wrap;html=1;fontSize=12;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;fontFamily=Inter;fillColor=#659eb9;strokeColor=#365c7d;fontColor=#0f1729;" vertex="1" parent="1">
+          <mxGeometry x="363.25" y="240" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ods" value="ODS tables" style="whiteSpace=wrap;html=1;fontSize=12;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;fontFamily=Inter;fillColor=#659eb9;strokeColor=#365c7d;fontColor=#0f1729;" vertex="1" parent="1">
+          <mxGeometry x="363.25" y="460" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="dom" value="DOMAIN dimensions and facts" style="whiteSpace=wrap;html=1;fontSize=12;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;fontFamily=Inter;fillColor=#659eb9;strokeColor=#365c7d;fontColor=#0f1729;" vertex="1" parent="1">
+          <mxGeometry x="363.25" y="680" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="serve" value="Dynamic tables and BI views" style="whiteSpace=wrap;html=1;fontSize=12;rounded=1;fontFamily=Inter;fillColor=#365c7d;strokeColor=#365c7d;fontColor=#ffffff;absoluteArcSize=1;arcSize=24;" vertex="1" parent="1">
+          <mxGeometry x="363.25" y="900" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="tsk" value="Hourly merge tasks" style="whiteSpace=wrap;html=1;fontSize=12;rounded=1;arcSize=50;fontFamily=Inter;fillColor=#f8b296;strokeColor=#bb7287;fontColor=#0f1729;" vertex="1" parent="1">
+          <mxGeometry x="260" y="45" width="140" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="orch" value="PRC_LOAD_ALL_LAYERS" style="whiteSpace=wrap;html=1;fontSize=12;rounded=1;fontFamily=Inter;fillColor=#365c7d;strokeColor=#365c7d;fontColor=#ffffff;absoluteArcSize=1;arcSize=24;" vertex="1" parent="1">
+          <mxGeometry x="460" y="40" width="166.5" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="gov" value="Governance" style="whiteSpace=wrap;html=1;fontSize=12;rounded=1;fontFamily=Inter;fillColor=#365c7d;strokeColor=#365c7d;fontColor=#ffffff;absoluteArcSize=1;arcSize=24;" vertex="1" parent="1">
+          <mxGeometry x="686.5" y="40" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-1" value="is loaded into" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;fontFamily=Inter;fontColor=#0f1729;strokeColor=#65758b;labelBackgroundColor=#f9fafb;" edge="1" parent="1" source="src" target="stg">
+          <mxGeometry relative="1" as="geometry" x="0.797">
+            <Array as="points">
+              <mxPoint x="120" y="146" />
+              <mxPoint x="443.25" y="146" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-2" value="is merged into" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.6667;entryY=0.0;entryDx=0;entryDy=0;fontFamily=Inter;fontColor=#0f1729;strokeColor=#65758b;labelBackgroundColor=#f9fafb;" edge="1" parent="1" source="stg" target="ods">
+          <mxGeometry relative="1" as="geometry" x="-0.724">
+            <Array as="points">
+              <mxPoint x="443.25" y="366" />
+              <mxPoint x="469.922" y="366" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-3" value="is loaded into" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.25;entryY=0.0;entryDx=0;entryDy=0;fontFamily=Inter;fontColor=#0f1729;strokeColor=#65758b;labelBackgroundColor=#f9fafb;" edge="1" parent="1" source="ods" target="dom">
+          <mxGeometry relative="1" as="geometry" x="-0.744">
+            <Array as="points">
+              <mxPoint x="443.25" y="586" />
+              <mxPoint x="403.25" y="586" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-4" value="feeds" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;fontFamily=Inter;fontColor=#0f1729;strokeColor=#65758b;labelBackgroundColor=#f9fafb;" edge="1" parent="1" source="dom" target="serve">
+          <mxGeometry relative="1" as="geometry" x="0" />
+        </mxCell>
+        <mxCell id="edge-5" value="merges" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.3333;entryY=0.0;entryDx=0;entryDy=0;fontFamily=Inter;fontColor=#0f1729;strokeColor=#65758b;labelBackgroundColor=#f9fafb;" edge="1" parent="1" source="tsk" target="ods">
+          <mxGeometry relative="1" as="geometry" x="-0.559">
+            <Array as="points">
+              <mxPoint x="330" y="124" />
+              <mxPoint x="876.5" y="124" />
+              <mxPoint x="876.5" y="436" />
+              <mxPoint x="416.578" y="436" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-6" value="runs loads for" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;fontFamily=Inter;fontColor=#0f1729;strokeColor=#65758b;labelBackgroundColor=#f9fafb;" edge="1" parent="1" source="orch" target="dom">
+          <mxGeometry relative="1" as="geometry" x="0.075">
+            <Array as="points">
+              <mxPoint x="543.25" y="136" />
+              <mxPoint x="888.5" y="136" />
+              <mxPoint x="888.5" y="644" />
+              <mxPoint x="443.25" y="644" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-7" value="protects" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.75;entryY=0.0;entryDx=0;entryDy=0;fontFamily=Inter;fontColor=#0f1729;strokeColor=#65758b;labelBackgroundColor=#f9fafb;" edge="1" parent="1" source="gov" target="dom">
+          <mxGeometry relative="1" as="geometry" x="-0.422">
+            <Array as="points">
+              <mxPoint x="766.5" y="148" />
+              <mxPoint x="900.5" y="148" />
+              <mxPoint x="900.5" y="632" />
+              <mxPoint x="483.25" y="632" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

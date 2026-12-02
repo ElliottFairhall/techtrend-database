@@ -1,6 +1,6 @@
 # TechTrend Database - Architecture and design rationale
 
-*Last updated: 2026-11-07 · commit 2edefc322*
+*Last updated: 2026-12-02 · commit c2f7a6232*
 
 ## 1. Purpose and scope
 
@@ -25,41 +25,29 @@ in section 8 are the result of the SQL not having been run end to end.
 
 ## 3. Architecture at a glance
 
-```mermaid
-graph LR
-    CSV["Test_Data CSV and LOAD_TEST_DATA.sql - (synthetic, internal stage)"]
-    STG["STAGING.STG_* (10 tables) - (Snowflake tables + 10 streams)"]
-    VW["ODS.VW_ODS_* - (SQL views, dedupe)"]
-    TSK["ODS.TSK_MERGE_ODS_* - (Snowflake tasks, hourly CRON)"]
-    PRC["ODS.PRC_MERGE_ODS_* - (Scripting MERGE, MD5)"]
-    ODS["ODS.ODS_* (10 tables) - (Snowflake tables)"]
-    LDD["DOMAIN.PRC_LOAD_DIM_* - (Scripting, SCD1/SCD2)"]
-    DIM["DOMAIN.DIM_* (8) - (Snowflake tables)"]
-    LDF["DOMAIN.PRC_LOAD_FCT_* - (Scripting, point-in-time joins)"]
-    FCT["DOMAIN.FCT_* (4) - (Snowflake tables)"]
-    DYN["DOMAIN.DYN_* - (Dynamic tables, 5 min lag)"]
-    BI["DOMAIN.VW_* (5) - (BI SQL views)"]
-    ORCH["UTILS.PRC_LOAD_ALL_LAYERS - (Scripting orchestrator)"]
-    GOV["GOVERNANCE - (masking, row access, DQ rules)"]
+The overview groups the steps; the views below show each one.
 
-    CSV -->|"is loaded into"| STG
-    STG -->|"exposes new rows to"| VW
-    TSK -->|"calls when stream has data"| PRC
-    VW -->|"feeds"| PRC
-    PRC -->|"merges into"| ODS
-    ODS -->|"is read by"| LDD
-    LDD -->|"writes"| DIM
-    ODS -->|"is read by"| LDF
-    DIM -->|"supplies keys to"| LDF
-    LDF -->|"inserts into"| FCT
-    FCT -->|"refreshes"| DYN
-    FCT -->|"is read by"| BI
-    DIM -->|"is read by"| BI
-    ORCH -->|"calls"| LDD
-    ORCH -->|"calls"| LDF
-    GOV -->|"protects"| DIM
-    GOV -->|"protects"| FCT
-```
+![Overview diagram](diagrams/architecture-at-a-glance.png)
+
+Diagram source: [architecture-at-a-glance.drawio](diagrams/architecture-at-a-glance.drawio)
+
+### Ingestion to ODS
+
+![Ingestion to ODS diagram](diagrams/detail-ingest.png)
+
+Diagram source: [detail-ingest.drawio](diagrams/detail-ingest.drawio)
+
+### ODS to domain model
+
+![ODS to domain model diagram](diagrams/detail-domain.png)
+
+Diagram source: [detail-domain.drawio](diagrams/detail-domain.drawio)
+
+### Serving and governance
+
+![Serving and governance diagram](diagrams/detail-serving.png)
+
+Diagram source: [detail-serving.drawio](diagrams/detail-serving.drawio)
 
 Raw rows land in staging, a stream and an hourly task feed idempotent merges into the ODS, and procedures load a star
 schema from the ODS. Governance objects sit across the domain tables. The orchestrator is meant to run the dimension and
